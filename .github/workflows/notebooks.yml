@@ -1,0 +1,79 @@
+name: notebooks
+
+# Runs both notebooks on each supported Python, against the auroraomics release
+# requirements.txt resolves to. CI has no key, so the cells tagged needs-key are
+# left out; every other cell runs, on the example slide.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly, so a new auroraomics release that breaks a notebook is found here.
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notebooks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The example slide, fetched once and shared by every job below.
+  SLIDE: data/LC1.tif
+  SLIDE_CACHE_KEY: example-slide-LC1-v1
+
+jobs:
+  slide:
+    name: Example slide
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.SLIDE }}
+          key: ${{ env.SLIDE_CACHE_KEY }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install httpx
+          python -m quickstart.zenodo slide
+
+  notebooks:
+    name: Python ${{ matrix.python }}
+    needs: slide
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+      # A miss is not an error: the notebook fetches the slide itself.
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.SLIDE }}
+          key: ${{ env.SLIDE_CACHE_KEY }}
+      - run: python -m pip install -r requirements.txt nbclient ipykernel
+      - run: python -m pip list | grep -i -E '^(auroraomics|numpy|scanpy|anndata|tifffile) '
+      - run: >-
+          python .github/scripts/run_notebooks.py --out executed
+          notebooks/01-first-prediction.ipynb
+          notebooks/02-downstream.ipynb
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: executed-notebooks-python-${{ matrix.python }}
+          path: executed/
+          if-no-files-found: ignore

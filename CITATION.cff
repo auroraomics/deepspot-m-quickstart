@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "Cite the DeepSpot-M preprint in any work that uses a result."
+title: "DeepSpot-M quickstart"
+authors:
+  - name: "Aurora Omics"
+    website: "https://auroraomics.org"
+repository-code: "https://github.com/auroraomics/deepspot-m-quickstart"
+url: "https://docs.auroraomics.org"
+license: MIT
+preferred-citation:
+  type: article
+  title: "DeepSpot-M: a multimodal foundation model for transcriptome-wide virtual spatial transcriptomics from histology"
+  authors:
+    - given-names: Kalin
+      family-names: Nonchev
+    - given-names: Sebastian
+      family-names: Dawo
+    - given-names: Karina
+      family-names: Silina
+    - given-names: "Viktor H"
+      family-names: Koelzer
+    - given-names: Gunnar
+      family-names: "Rätsch"
+  journal: medRxiv
+  year: 2026
+  doi: "10.64898/2026.06.19.26356060"
+  url: "https://www.medrxiv.org/content/10.64898/2026.06.19.26356060v1"
